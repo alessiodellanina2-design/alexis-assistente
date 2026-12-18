@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#050811">
+<title>ALEXIS — Assistente personale</title>
+<style>
+:root{color-scheme:dark;--bg:#050811;--panel:#0b1220;--blue:#35baff;--cyan:#69e4ff;--muted:#91a1b8;--line:rgba(105,228,255,.16)}
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;background:radial-gradient(ellipse at 50% 25%,#102744 0%,#080f1c 38%,#050811 75%);color:#edf7ff;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;display:flex;justify-content:center}
+.app{width:100%;max-width:520px;min-height:100vh;display:flex;flex-direction:column;padding:calc(18px + env(safe-area-inset-top)) 18px calc(16px + env(safe-area-inset-bottom))}
+header{display:flex;justify-content:space-between;align-items:center}
+.brand{font-size:13px;letter-spacing:.28em;font-weight:700;color:#d9f5ff}
+.status{font-size:11px;color:#8da7bd;border:1px solid var(--line);border-radius:20px;padding:7px 10px}
+main{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:22px 0}
+.orb-wrap{width:190px;height:190px;display:grid;place-items:center;position:relative;margin:6px auto 28px}
+.orb-wrap:before,.orb-wrap:after{content:"";position:absolute;border-radius:50%;inset:0;border:1px solid rgba(75,190,255,.23);box-shadow:0 0 35px rgba(35,158,255,.12),inset 0 0 28px rgba(35,158,255,.1)}
+.orb-wrap:after{inset:15px;border-color:rgba(105,228,255,.22);animation:pulse 4s ease-in-out infinite}
+.orb{width:112px;height:112px;border-radius:50%;background:radial-gradient(circle at 34% 28%,#e0fbff 0%,#7ceaff 8%,#28aaff 28%,#1251a5 58%,#07142e 78%);box-shadow:0 0 24px #31baff,0 0 65px rgba(36,157,255,.58),inset -12px -15px 25px rgba(0,0,0,.55);animation:float 5s ease-in-out infinite}
+@keyframes pulse{50%{transform:scale(1.08);opacity:.55}}@keyframes float{50%{transform:translateY(-7px)}}
+h1{font-size:29px;font-weight:500;letter-spacing:.02em;margin:0 0 8px}
+.sub{color:var(--muted);font-size:14px;line-height:1.55;max-width:300px;margin:0 auto}
+.chat{width:100%;max-height:220px;overflow:auto;display:flex;flex-direction:column;gap:9px;margin:20px 0 0;text-align:left}
+.msg{max-width:88%;padding:11px 14px;border-radius:16px;font-size:14px;line-height:1.45;white-space:pre-wrap;overflow-wrap:anywhere}
+.user{align-self:flex-end;background:linear-gradient(135deg,#1267a9,#12477d);border:1px solid rgba(111,207,255,.25)}
+.assistant{align-self:flex-start;background:rgba(13,29,48,.85);border:1px solid var(--line);color:#d8eaf7}
+.composer{border:1px solid rgba(105,228,255,.24);background:rgba(8,17,31,.88);border-radius:22px;padding:9px;display:flex;gap:8px;align-items:flex-end;box-shadow:0 12px 40px rgba(0,0,0,.25)}
+textarea{flex:1;resize:none;min-height:42px;max-height:110px;border:0;outline:0;background:transparent;color:#effaff;font:15px/1.4 inherit;padding:11px 8px}
+textarea::placeholder{color:#71869e}
+button{border:0;cursor:pointer;color:#04111d;font-weight:700;background:linear-gradient(135deg,#7ceaff,#28aaff);border-radius:15px;min-width:45px;height:44px;font-size:18px}
+button:active{transform:scale(.97)}
+.actions{display:flex;justify-content:center;gap:10px;margin-top:12px;flex-wrap:wrap}
+.secondary{background:transparent;color:#a8dfff;border:1px solid var(--line);border-radius:18px;height:36px;padding:0 13px;font-size:12px;font-weight:500;min-width:0}
+footer{text-align:center;color:#60758d;font-size:10px;letter-spacing:.06em;padding-top:13px}
+</style>
+</head>
+<body>
+<div class="app">
+<header><div class="brand">ALEXIS</div><div class="status">● PROTOTIPO LOCALE</div></header>
+<main>
+<div class="orb-wrap" aria-label="Sfera luminosa"><div class="orb"></div></div>
+<h1 id="greeting">Buon pomeriggio.</h1>
+<p class="sub">Sono Alexis. Da qui comincia il nostro spazio: idee, organizzazione e decisioni, sempre sotto il tuo controllo.</p>
+<div class="chat" id="chat" aria-live="polite"></div>
+</main>
+<div class="composer">
+<textarea id="message" rows="1" placeholder="Scrivi un messaggio ad Alexis…" aria-label="Messaggio"></textarea>
+<button id="send" aria-label="Invia messaggio">↑</button>
+</div>
+<div class="actions">
+<button class="secondary" id="copy">Copia conversazione</button>
+<button class="secondary" id="clear">Cancella chat</button>
+</div>
+<footer>LA TUA ASSISTENTE PERSONALE · VERSIONE DIMOSTRATIVA</footer>
+</div>
+<script>
+const greeting=document.getElementById('greeting');
+const hour=new Date().getHours();
+greeting.textContent=hour<5?'Buonanotte.':hour<12?'Buongiorno.':hour<18?'Buon pomeriggio.':'Buonasera.';
+const chat=document.getElementById('chat'), input=document.getElementById('message');
+let messages=[];
+try{messages=JSON.parse(localStorage.getItem('alexis-demo-chat')||'[]')}catch(e){messages=[]}
+function render(){chat.innerHTML='';for(const m of messages){const d=document.createElement('div');d.className='msg '+m.role;d.textContent=m.text;chat.appendChild(d)}chat.scrollTop=chat.scrollHeight}
+function save(){try{localStorage.setItem('alexis-demo-chat',JSON.stringify(messages))}catch(e){}}
+function send(){const text=input.value.trim();if(!text)return;messages.push({role:'user',text});messages.push({role:'assistant',text:'Ho ricevuto il tuo messaggio. Questa è una demo: non sono ancora collegata a ChatGPT. Nel prossimo passaggio collegheremo il flusso di conversazione, mantenendo ogni azione sotto la tua autorizzazione.'});input.value='';input.style.height='42px';save();render()}
+document.getElementById('send').addEventListener('click',send);
+input.addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();send()}});
+input.addEventListener('input',()=>{input.style.height='42px';input.style.height=Math.min(input.scrollHeight,110)+'px'});
